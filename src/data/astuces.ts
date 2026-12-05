@@ -25,6 +25,7 @@ export interface Astuce {
   pitfall: string
   featured?: boolean
   related: string[]
+  coverUrl?: string | null
 }
 
 export const ASTUCES: Astuce[] = [

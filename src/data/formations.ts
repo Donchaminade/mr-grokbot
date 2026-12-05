@@ -13,6 +13,9 @@ export interface Formation {
   programme: { title: string; items: string[] }[]
   prerequis: string[]
   objectifs: string[]
+  /** Fournis par l'API : places restantes calculées côté serveur, image de couverture. */
+  placesLeft?: number
+  coverUrl?: string | null
 }
 
 /** Dates, lieux et nombres de places sont des valeurs d'exemple pour la maquette. */
