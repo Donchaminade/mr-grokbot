@@ -9,8 +9,8 @@ import AsciiBanner from '../components/AsciiBanner'
 import { AstuceCard, FormationRow } from '../components/cards'
 import { GrokIcon, Reveal, Scramble, SectionTitle, ArrowIcon, Magnetic } from '../components/ui'
 import { CAPABILITIES } from '../data/capabilities'
-import { ASTUCES } from '../data/astuces'
-import { FORMATIONS } from '../data/formations'
+import { useAstuces, useFormations } from '../lib/content'
+import NewsletterBlock from '../components/NewsletterBlock'
 import { FAQ } from '../data/faq'
 import { useHead } from '../lib/seo'
 import { organizationLd, faqLd } from '../lib/schema'
@@ -85,7 +85,10 @@ export default function Home() {
   const mx = useMotionValue(0), my = useMotionValue(0)
   const smx = useSpring(mx, { stiffness: 60, damping: 18 }), smy = useSpring(my, { stiffness: 60, damping: 18 })
 
-  const featured = ASTUCES.filter((a) => a.featured)
+  const { data: astuces, fromApi } = useAstuces()
+  const { data: formations } = useFormations()
+  const featured = (astuces.some((a) => a.featured) ? astuces.filter((a) => a.featured) : astuces).slice(0, 4)
+  const upcoming = formations.filter((f) => new Date(f.endISO).getTime() > Date.now()).slice(0, 4)
 
   return (
     <>
@@ -147,8 +150,8 @@ export default function Home() {
 
       <section className="relative border-y border-(--color-line) bg-(--color-bg) py-16" aria-label="La plateforme en un coup d’œil">
         <div className="container-x grid gap-8 sm:grid-cols-3">
-          <Counter value={ASTUCES.length} label="astuces d’exemple" />
-          <Counter value={FORMATIONS.length} label="formations d’exemple" />
+          <Counter value={astuces.length} label={fromApi ? 'astuces publiées' : 'astuces d’exemple'} />
+          <Counter value={formations.length} label={fromApi ? 'formations programmées' : 'formations d’exemple'} />
           <Counter value={CAPABILITIES.length} label="outils couverts" />
         </div>
       </section>
@@ -174,7 +177,7 @@ export default function Home() {
             <Link to="/formations" className="btn btn-ghost">Toutes les formations <ArrowIcon /></Link>
           </div>
           <div className="mt-12 border-t border-(--color-line)">
-            {FORMATIONS.map((f, i) => <Reveal key={f.slug} delay={i * 0.06} y={18}><FormationRow f={f} /></Reveal>)}
+            {(upcoming.length ? upcoming : formations.slice(0, 4)).map((f, i) => <Reveal key={f.slug} delay={i * 0.06} y={18}><FormationRow f={f} /></Reveal>)}
           </div>
         </div>
       </section>
@@ -207,6 +210,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <NewsletterBlock />
     </>
   )
 }

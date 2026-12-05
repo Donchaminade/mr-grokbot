@@ -3,7 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import { Reveal, GrokIcon, ArrowIcon } from '../components/ui'
 import { CATEGORY_ICON, Pill } from '../components/cards'
-import { ASTUCES, getAstuce, categoryLabel } from '../data/astuces'
+import { categoryLabel } from '../data/astuces'
+import { useAstuce, useAstuces } from '../lib/content'
+import { PageLoader } from '../components/Loader'
 import { EXAMPLE_NOTICE } from '../data/site'
 import { useHead } from '../lib/seo'
 import { articleLd, breadcrumbLd } from '../lib/schema'
@@ -11,15 +13,17 @@ import NotFound from './NotFound'
 
 export default function AstuceDetail() {
   const { slug = '' } = useParams()
-  const a = getAstuce(slug)
+  const { data: a, loading, fromApi } = useAstuce(slug)
+  const { data: all } = useAstuces()
   const [copied, setCopied] = useState(false)
   useHead(
     a
       ? { title: a.title, description: a.summary, path: `/astuces/${a.slug}`, type: 'article', jsonLd: [articleLd(a), breadcrumbLd([{ name: 'Accueil', path: '/' }, { name: 'Astuces', path: '/astuces' }, { name: a.title, path: `/astuces/${a.slug}` }])] }
       : { title: 'Astuce introuvable', description: 'Cette astuce n’existe pas.', path: `/astuces/${slug}`, noindex: true },
   )
+  if (loading) return <PageLoader label="Chargement de l’astuce" />
   if (!a) return <NotFound />
-  const related = a.related.map((s) => ASTUCES.find((x) => x.slug === s)).filter(Boolean) as typeof ASTUCES
+  const related = a.related.map((s) => all.find((x) => x.slug === s)).filter(Boolean) as typeof all
   const copy = async () => {
     try { await navigator.clipboard.writeText(a.prompt); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* ignore */ }
   }
@@ -30,7 +34,8 @@ export default function AstuceDetail() {
       <PageHeader eyebrow={categoryLabel(a.category)} title={a.title} intro={a.summary} crumbs={[{ to: '/', label: 'Accueil' }, { to: '/astuces', label: 'Astuces' }, { label: categoryLabel(a.category) }]} />
       <div className="container-x grid gap-14 py-16 lg:grid-cols-[1fr_320px]">
         <article>
-          <p className="mono rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE}</p>
+          {!fromApi && <p className="mono rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE}</p>}
+          {a.coverUrl && <img src={a.coverUrl} alt="" width={960} height={540} loading="lazy" decoding="async" className="mt-8 aspect-video w-full rounded-xl border border-(--color-line) object-cover" />}
           <p className="mt-8 text-[1.15rem] leading-relaxed">{a.intro}</p>
 
           <h2 className="mt-14 text-3xl">La méthode, pas à pas</h2>

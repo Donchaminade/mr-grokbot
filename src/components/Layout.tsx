@@ -7,6 +7,10 @@ import AsciiField from './AsciiField'
 import HexIntro from './HexIntro'
 import { reducedMotion, scrambleTo } from '../lib/motion'
 import { REPO_URL, EXAMPLE_NOTICE } from '../data/site'
+import { useAuth } from '../lib/auth'
+import { apiConfigured } from '../lib/api'
+import { TopProgress } from './Loader'
+import NewsletterBlock from './NewsletterBlock'
 
 const LINKS = [
   { to: '/astuces', label: 'Astuces' },
@@ -37,6 +41,8 @@ function ScrambleLink({ to, label, onClick }: { to: string; label: string; onCli
 }
 
 function Nav() {
+  const { user, online, logout } = useAuth()
+  const showAuth = apiConfigured && online
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => setOpen(false), [pathname])
@@ -58,6 +64,10 @@ function Nav() {
           {LINKS.map((l) => <ScrambleLink key={l.to} {...l} />)}
         </nav>
         <div className="flex items-center gap-3">
+          {showAuth && (user
+            ? <><Link to={user.role === 'admin' ? '/admin' : '/compte'} className="mono hidden text-[12px] uppercase tracking-[0.14em] hover:text-(--color-green) md:inline">{user.role === 'admin' ? 'Admin' : 'Mon compte'}</Link>
+                <button type="button" onClick={() => void logout()} className="mono hidden text-[12px] uppercase tracking-[0.14em] text-(--color-muted) hover:text-(--color-green) md:inline">Déconnexion</button></>
+            : <Link to="/connexion" className="mono hidden text-[12px] uppercase tracking-[0.14em] hover:text-(--color-green) md:inline">Connexion</Link>)}
           <Link to="/formations" className="btn btn-primary hidden !min-h-10 !px-5 sm:inline-flex">S’inscrire</Link>
           <button
             type="button"
@@ -93,7 +103,15 @@ function Nav() {
                 </motion.li>
               ))}
             </ul>
-            <Link to="/formations" className="btn btn-primary mt-8 w-full">S’inscrire à une formation <ArrowIcon /></Link>
+            {showAuth && (
+              <div className="mt-6 grid gap-3">
+                {user
+                  ? <><Link to={user.role === 'admin' ? '/admin' : '/compte'} className="btn btn-ghost w-full">{user.role === 'admin' ? 'Administration' : 'Mon compte'}</Link>
+                      <button type="button" className="btn btn-ghost w-full" onClick={() => void logout()}>Se déconnecter</button></>
+                  : <Link to="/connexion" className="btn btn-ghost w-full">Connexion</Link>}
+              </div>
+            )}
+            <Link to="/formations" className="btn btn-primary mt-4 w-full">S’inscrire à une formation <ArrowIcon /></Link>
           </motion.nav>
         )}
       </AnimatePresence>
@@ -102,6 +120,8 @@ function Nav() {
 }
 
 function Footer() {
+  const { user, online } = useAuth()
+  const live = apiConfigured && online
   return (
     <footer className="relative z-10 border-t border-(--color-line) bg-(--color-bg)">
       <div className="container-x grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
@@ -110,7 +130,7 @@ function Footer() {
             <GrokIcon name="mark" size={34} className="invert" />
             <span className="font-display text-2xl font-bold">Mr Grokbot</span>
           </div>
-          <p className="mt-4 max-w-sm text-(--color-muted)">Astuces et formations pour tirer le meilleur de Grok Bot. Plateforme en version de démonstration.</p>
+          <p className="mt-4 max-w-sm text-(--color-muted)">Astuces et formations pour tirer le meilleur de Grok Bot.</p>
           <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost mt-6">⭐ Star &amp; Fork sur GitHub</a>
         </div>
         <nav aria-label="Pied de page">
@@ -122,9 +142,8 @@ function Footer() {
           </ul>
         </nav>
         <div>
-          <p className="eyebrow">Maquette</p>
-          <p className="mt-4 text-[15px] text-(--color-muted)">{EXAMPLE_NOTICE}</p>
-          <Link to="/admin" className="mono mt-4 inline-block text-[12px] uppercase tracking-[0.14em] text-(--color-muted) hover:text-(--color-green)">Administration</Link>
+          {live ? <NewsletterBlock compact /> : <><p className="eyebrow">Maquette</p><p className="mt-4 text-[15px] text-(--color-muted)">{EXAMPLE_NOTICE}</p></>}
+          {user?.role === 'admin' && <Link to="/admin" className="mono mt-4 inline-block text-[12px] uppercase tracking-[0.14em] text-(--color-muted) hover:text-(--color-green)">Administration</Link>}
         </div>
       </div>
       <div className="border-t border-(--color-line)">
@@ -149,6 +168,20 @@ function RouteWipe() {
       initial={{ opacity: 1, scaleY: 1 }} animate={{ opacity: 0, scaleY: 1 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
       <motion.div className="absolute inset-x-0 h-0.5 bg-(--color-green)" initial={{ top: 0 }} animate={{ top: '100%' }} transition={{ duration: 0.45, ease: 'easeInOut' }} />
     </motion.div>
+  )
+}
+
+function Announcement() {
+  const { settings, online } = useAuth()
+  const [closed, setClosed] = useState(() => { try { return sessionStorage.getItem('mg-ann') === settings.announcement } catch { return false } })
+  if (!apiConfigured || !online || !settings.announcement || closed) return null
+  return (
+    <div role="status" className="border-b border-(--color-line) bg-(--color-surface)">
+      <div className="container-x flex items-center justify-between gap-4 py-2.5 text-[14px]">
+        <p className="m-0"><span className="mono mr-3 text-[11px] uppercase tracking-[0.14em] text-(--color-green)">info</span>{settings.announcement}</p>
+        <button type="button" aria-label="Masquer l’annonce" className="mono min-h-9 px-2 text-(--color-muted) hover:text-(--color-green)" onClick={() => { try { sessionStorage.setItem('mg-ann', settings.announcement) } catch { /* ignoré */ } setClosed(true) }}>×</button>
+      </div>
+    </div>
   )
 }
 
@@ -181,8 +214,10 @@ export default function Layout() {
       <HexIntro />
       <AsciiField />
       <Nav />
+      <TopProgress routeKey={pathname} />
       <RouteWipe />
       <main id="contenu" className="relative z-10 flex-1 pt-16" tabIndex={-1}>
+        <Announcement />
         <Outlet />
       </main>
       <Footer />

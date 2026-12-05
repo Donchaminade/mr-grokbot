@@ -3,7 +3,9 @@ import PageHeader from '../components/PageHeader'
 import RegistrationForm from '../components/RegistrationForm'
 import { Pill } from '../components/cards'
 import { GrokIcon, Reveal } from '../components/ui'
-import { getFormation, formatDate, formatTime } from '../data/formations'
+import { formatDate, formatTime } from '../data/formations'
+import { useFormation } from '../lib/content'
+import { PageLoader } from '../components/Loader'
 import { EXAMPLE_NOTICE } from '../data/site'
 import { useHead } from '../lib/seo'
 import { courseLd, breadcrumbLd } from '../lib/schema'
@@ -11,19 +13,20 @@ import NotFound from './NotFound'
 
 export default function FormationDetail() {
   const { slug = '' } = useParams()
-  const f = getFormation(slug)
+  const { data: f, loading, fromApi } = useFormation(slug)
   useHead(
     f
       ? { title: f.title, description: `${f.summary} ${f.format}, ${f.durationLabel}, niveau ${f.level.toLowerCase()}.`, path: `/formations/${f.slug}`, jsonLd: [courseLd(f), breadcrumbLd([{ name: 'Accueil', path: '/' }, { name: 'Formations', path: '/formations' }, { name: f.title, path: `/formations/${f.slug}` }])] }
       : { title: 'Formation introuvable', description: 'Cette formation n’existe pas.', path: `/formations/${slug}`, noindex: true },
   )
+  if (loading) return <PageLoader label="Chargement de la formation" />
   if (!f) return <NotFound />
   return (
     <>
       <PageHeader eyebrow={`formation · ${f.format.toLowerCase()}`} title={f.title} intro={f.description} crumbs={[{ to: '/', label: 'Accueil' }, { to: '/formations', label: 'Formations' }, { label: f.title }]} />
       <div className="container-x grid gap-14 py-16 lg:grid-cols-[1fr_440px]">
         <div>
-          <p className="mono rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE} Dates, lieu et places sont fictifs.</p>
+          {!fromApi && <p className="mono rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE} Dates, lieu et places sont fictifs.</p>}
           <dl className="mt-8 grid gap-px overflow-hidden rounded-xl border border-(--color-line) bg-(--color-line) sm:grid-cols-2">
             {[
               ['Date', formatDate(f.startISO)],

@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import PageHeader from '../components/PageHeader'
 import { AstuceCard } from '../components/cards'
-import { ASTUCES, CATEGORIES, type CategoryId } from '../data/astuces'
+import { CATEGORIES, type CategoryId } from '../data/astuces'
+import { useAstuces } from '../lib/content'
+import { CardGridSkeleton } from '../components/Loader'
 import { EXAMPLE_NOTICE } from '../data/site'
 import { useHead } from '../lib/seo'
 import { breadcrumbLd } from '../lib/schema'
@@ -17,6 +19,7 @@ export default function Astuces() {
     path: '/astuces',
     jsonLd: [breadcrumbLd([{ name: 'Accueil', path: '/' }, { name: 'Astuces', path: '/astuces' }])],
   })
+  const { data: all, loading, fromApi } = useAstuces()
   const [params, setParams] = useSearchParams()
   const cat = (params.get('cat') ?? '') as CategoryId | ''
   const q = params.get('q') ?? ''
@@ -27,15 +30,15 @@ export default function Astuces() {
   }
   const list = useMemo(() => {
     const nq = norm(q.trim())
-    return ASTUCES.filter((a) => (!cat || a.category === cat) && (!nq || norm(`${a.title} ${a.summary} ${a.intro}`).includes(nq)))
-  }, [cat, q])
+    return all.filter((a) => (!cat || a.category === cat) && (!nq || norm(`${a.title} ${a.summary} ${a.intro}`).includes(nq)))
+  }, [all, cat, q])
 
   return (
     <>
       <PageHeader eyebrow="astuces" title="Des astuces pour mieux utiliser Grok Bot." intro="Méthodes concrètes, consignes prêtes à copier et pièges à éviter." crumbs={[{ to: '/', label: 'Accueil' }, { label: 'Astuces' }]} />
       <section className="py-14" aria-label="Liste des astuces">
         <div className="container-x">
-          <p className="mono mb-8 rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE}</p>
+          {!fromApi && <p className="mono mb-8 rounded-lg border border-(--color-line) bg-(--color-surface) px-4 py-3 text-[12px] leading-relaxed text-(--color-muted)">{EXAMPLE_NOTICE}</p>}
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="field w-full max-w-md">
               <label htmlFor="q">Rechercher une astuce</label>
@@ -54,6 +57,7 @@ export default function Astuces() {
             </div>
           </div>
           <h2 className="sr-only">Toutes les astuces</h2>
+          {loading ? <div className="mt-8"><CardGridSkeleton /></div> : <>
           <p className="mono mt-8 text-[12px] uppercase tracking-[0.12em] text-(--color-muted)" aria-live="polite">{list.length} astuce{list.length > 1 ? 's' : ''}</p>
           <motion.ul layout className="m-0 mt-6 grid list-none gap-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence mode="popLayout">
@@ -70,6 +74,7 @@ export default function Astuces() {
               <button type="button" className="btn btn-ghost mt-6" onClick={() => setParams({}, { replace: true })}>Réinitialiser les filtres</button>
             </div>
           )}
+          </>}
         </div>
       </section>
     </>

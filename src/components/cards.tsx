@@ -46,8 +46,8 @@ export function AstuceCard({ a, tilt = 0 }: { a: Astuce; tilt?: number }) {
 
 export function Places({ f, compact = false }: { f: Formation; compact?: boolean }) {
   const regs = useRegistrations()
-  const left = placesLeft(f.slug, regs)
-  const cap = capacityOf(f.slug)
+  const left = f.placesLeft ?? placesLeft(f.slug, regs)
+  const cap = f.capacity ?? capacityOf(f.slug)
   const pct = cap ? ((cap - left) / cap) * 100 : 0
   return (
     <div className={compact ? '' : 'w-full'}>
@@ -68,7 +68,7 @@ export function FormationRow({ f }: { f: Formation }) {
       className="group relative grid items-center gap-5 border-b border-(--color-line) py-7 md:grid-cols-[110px_1fr_220px_190px]">
       <div className="mono flex items-baseline gap-2 md:block" aria-label={formatDate(f.startISO)}>
         <span className="font-display block text-5xl font-bold leading-none text-(--color-green)">{day}</span>
-        <span className="text-[12px] uppercase tracking-[0.14em] text-(--color-muted)">{mon} 2027</span>
+        <span className="text-[12px] uppercase tracking-[0.14em] text-(--color-muted)">{mon} {new Date(f.startISO).getFullYear()}</span>
       </div>
       <div>
         <div className="flex flex-wrap gap-2"><Pill tone="green">{f.format}</Pill><Pill>{f.level}</Pill><Pill>{f.durationLabel}</Pill></div>
