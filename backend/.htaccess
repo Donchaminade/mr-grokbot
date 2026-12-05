@@ -1,0 +1,12 @@
+# Filet de sécurité : si le sous-domaine pointe sur backend/ (et non backend/public/), tout est redirigé vers public/
+# et les dossiers sensibles restent inaccessibles. Idéal : définir le dossier racine du sous-domaine sur backend/public.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(src|config|migrations|bin|storage|database|tests|vendor)(/|$) - [F,L]
+  RewriteRule ^\.(env|git) - [F,L]
+  RewriteCond %{REQUEST_URI} !^/public/
+  RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<FilesMatch "^\.(env|git)|\.(sql|log|md|lock)$">
+  Require all denied
+</FilesMatch>

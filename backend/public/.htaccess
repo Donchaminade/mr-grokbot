@@ -1,0 +1,21 @@
+# Mr Grokbot API — Apache / LiteSpeed (Hostinger). Docroot = ce dossier (public/).
+Options -Indexes -MultiViews
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Fichiers statiques réels (uploads) servis tels quels ; tout le reste passe par le contrôleur frontal.
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Jamais de fichiers cachés ni de scripts parasites
+<FilesMatch "^\.|\.(env|sql|log|bak|ini|md|json|lock|sh)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always unset X-Powered-By
+</IfModule>
