@@ -52,7 +52,7 @@ const click = async (label) => {
   await sleep(700)
 }
 const wait = (fn, arg, ms = 8000) => p.waitForFunction(fn, { timeout: ms }, arg).then(() => true, () => false)
-const sql = (q) => execFileSync('mysql', ['-h127.0.0.1', '-u' + (process.env.E2E_DB_USER ?? 'mrgrokbot'), '-p' + (process.env.E2E_DB_PASS ?? 'dev_only_local_pw'), process.env.E2E_DB_NAME ?? 'mrgrokbot', '-N', '-B', '-e', q]).toString().trim()
+const sql = (q) => execFileSync('mysql', ['-h127.0.0.1', '-u' + (process.env.E2E_DB_USER ?? 'mrgrokbot'), '-p' + (process.env.E2E_DB_PASS ?? ''), process.env.E2E_DB_NAME ?? 'mrgrokbot', '-N', '-B', '-e', q]).toString().trim()
 
 try {
   sql('DELETE FROM rate_limits') // base de test locale : repart sans limites accumulées

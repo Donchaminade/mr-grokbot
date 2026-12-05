@@ -19,6 +19,15 @@ Mobile (390 × 844) :
 
 <img src="docs/screenshots/mobile-01-accueil-hero.png" alt="Accueil mobile" width="260"> <img src="docs/screenshots/mobile-02-capacites.png" alt="Capacités mobile" width="260"> <img src="docs/screenshots/mobile-03-inscription-formulaire.png" alt="Formulaire mobile" width="260">
 
+Comptes et administration :
+
+| | |
+|---|---|
+| ![Connexion](docs/screenshots/desktop-13-connexion.png) | ![Création de compte](docs/screenshots/desktop-14-creer-un-compte.png) |
+| ![Tableau de bord admin](docs/screenshots/desktop-15-admin-tableau-de-bord.png) | ![Utilisateurs](docs/screenshots/desktop-16-admin-utilisateurs.png) |
+| ![Journal d’audit](docs/screenshots/desktop-17-admin-audit.png) | ![Formations](docs/screenshots/desktop-18-admin-formations.png) |
+| ![Paramètres](docs/screenshots/desktop-19-admin-parametres.png) | <img src="docs/screenshots/mobile-05-admin.png" alt="Admin mobile" width="220"> |
+
 ## Fonctionnalités
 
 - **Accueil** : hero, ce que fait Grok Bot (8 capacités illustrées par les icônes Grok Bot), astuces à la une, formations à venir, FAQ, appel à l’action.
