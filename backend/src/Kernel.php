@@ -36,7 +36,7 @@ final class Kernel
             }
             return new Response(204, null, [
                 'Access-Control-Allow-Methods' => 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-                'Access-Control-Allow-Headers' => 'Content-Type, X-CSRF-Token',
+                'Access-Control-Allow-Headers' => 'Content-Type, X-CSRF-Token, Authorization',
                 'Access-Control-Max-Age' => '600',
             ]);
         }
@@ -76,7 +76,7 @@ final class Kernel
 
         // 5. Jeton CSRF (synchronizer token) pour toute route protégée modifiante. Les routes publiques (connexion, inscription,
         //    newsletter…) n'utilisent pas la session et sont protégées par la vérification d'origine ci-dessus.
-        if ($unsafe && $user !== null && ($opts['auth'] ?? null) !== null && ($opts['csrf'] ?? true)) {
+        if ($unsafe && $user !== null && $user['via'] === 'cookie' && ($opts['auth'] ?? null) !== null && ($opts['csrf'] ?? true)) {
             $sent = $req->header('x-csrf-token') ?? '';
             if (!hash_equals((string) $user['csrf_token'], $sent)) {
                 Audit::log($req, 'security.csrf_denied', 'denied', null, null, ['path' => $req->path]);

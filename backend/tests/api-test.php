@@ -282,6 +282,21 @@ $stored = $r['status'] === 201 ? file_get_contents($r['json']['url']) : '';
 $ok($r['status'] !== 201 || !str_contains((string) $stored, '<?php'), 'polyglotte PNG+PHP : charge supprimée par ré-encodage');
 $ok($up($tmp, 'x.png', 'image/png')['status'] === 201 && (new Client($base, $origin))->req('POST', '/admin/uploads', null)['status'] === 401, 'upload réservé aux admins');
 
+echo "── Mode jeton Bearer (front et API sur des domaines différents)\n";
+$resetRl();
+$bt = new Client($base, $origin);
+$r = $bt->req('POST', '/auth/register', ['name' => 'Bearer', 'email' => "bearer$run@example.com", 'password' => $strong, 'acceptTerms' => true, 'tokenMode' => true]);
+$ok($r['status'] === 201 && preg_match('/^[a-f0-9]{64}$/', (string) $r['json']['token']) === 1 && !isset($r['headers']['set-cookie']), 'inscription en mode jeton : jeton retourné, aucun cookie');
+$tok = $r['json']['token'];
+$bare = new Client($base, $origin);
+$ok($bare->req('GET', '/auth/me', null, ['Authorization: Bearer ' . $tok])['json']['user']['email'] === "bearer$run@example.com", 'GET /auth/me avec Authorization: Bearer');
+$ok($bare->req('GET', '/auth/me', null, ['Authorization: Bearer ' . str_repeat('0', 64)])['json']['user'] === null, 'jeton Bearer inconnu → anonyme');
+$ok($bare->req('GET', '/me/registrations', null, ['Authorization: Bearer ' . $tok])['status'] === 200, 'route protégée accessible avec Bearer');
+$ok($bare->req('GET', '/admin/stats', null, ['Authorization: Bearer ' . $tok])['status'] === 403, 'Bearer standard : admin refusé (RBAC)');
+$r = $bare->req('POST', '/auth/logout', null, ['Authorization: Bearer ' . $tok]);
+$ok($r['status'] === 204, 'déconnexion Bearer (sans CSRF : pas de credentials ambiants)');
+$ok($bare->req('GET', '/auth/me', null, ['Authorization: Bearer ' . $tok])['json']['user'] === null, 'jeton invalidé après déconnexion');
+
 echo "── Double authentification (TOTP)\n";
 $tf = new Client($base, $origin);
 $resetRl();

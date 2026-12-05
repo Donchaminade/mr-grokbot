@@ -27,6 +27,7 @@ final class AuthController
             'email' => 'required,email',
             'password' => 'required,string,max:128',
             'acceptTerms' => 'required,bool',
+            'tokenMode' => 'bool',
         ]);
         if ($d['acceptTerms'] !== true) {
             throw HttpException::validation(['acceptTerms' => 'Vous devez accepter les conditions.']);
@@ -49,14 +50,15 @@ final class AuthController
         }
         self::sendVerification($id, $d['email'], $d['name']);
         $user = Db::one('SELECT * FROM users WHERE id = ?', [$id]);
-        $s = Auth::createSession($id, $req);
+        $tm = (bool) ($d['tokenMode'] ?? false);
+        $s = Auth::createSession($id, $req, !$tm);
         Audit::log($req, 'auth.register', 'allowed', 'user', $id, [], $user);
-        return Response::json(['user' => Auth::publicUser($user), 'csrfToken' => $s['csrf'], 'emailDelivery' => Mailer::configured() ? 'sent' : 'unavailable'], 201);
+        return Response::json(['user' => Auth::publicUser($user), 'csrfToken' => $s['csrf'], 'token' => $tm ? $s['token'] : null, 'emailDelivery' => Mailer::configured() ? 'sent' : 'unavailable'], 201);
     }
 
     public static function login(Request $req): Response
     {
-        $d = Validator::check($req->json(), ['email' => 'required,email', 'password' => 'required,string,max:128', 'otp' => 'string,max:12']);
+        $d = Validator::check($req->json(), ['email' => 'required,email', 'password' => 'required,string,max:128', 'otp' => 'string,max:12', 'tokenMode' => 'bool']);
         RateLimiter::enforce('login_email', $d['email'], 8, 900);
         $u = Db::one('SELECT * FROM users WHERE email = ?', [$d['email']]);
         $fail = function (string $reason) use ($req, $d, $u): never {
@@ -105,10 +107,11 @@ final class AuthController
         if ($old = Auth::load($req)) {
             Db::exec('DELETE FROM sessions WHERE id = ?', [$old['sid']]);
         }
-        $s = Auth::createSession((int) $u['id'], $req);
+        $tm = (bool) ($d['tokenMode'] ?? false);
+        $s = Auth::createSession((int) $u['id'], $req, !$tm);
         Audit::log($req, 'auth.login', 'allowed', 'user', $u['id'], [], $u);
         $u = Db::one('SELECT * FROM users WHERE id = ?', [$u['id']]);
-        return Response::json(['user' => Auth::publicUser($u), 'csrfToken' => $s['csrf']]);
+        return Response::json(['user' => Auth::publicUser($u), 'csrfToken' => $s['csrf'], 'token' => $tm ? $s['token'] : null]);
     }
 
     public static function logout(Request $req): Response

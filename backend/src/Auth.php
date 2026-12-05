@@ -78,7 +78,7 @@ final class Auth
     }
 
     /** @return array{token:string,csrf:string} */
-    public static function createSession(int $userId, Request $req): array
+    public static function createSession(int $userId, Request $req, bool $cookie = true): array
     {
         $token = Crypto::token(32);
         $csrf = Crypto::token(24);
@@ -93,7 +93,9 @@ final class Auth
             'expires_at' => gmdate('Y-m-d H:i:s', time() + self::SESSION_TTL),
         ]);
         Db::exec('DELETE FROM sessions WHERE expires_at < ?', [Db::now()]);
-        self::setCookie($token, time() + self::SESSION_TTL);
+        if ($cookie) {
+            self::setCookie($token, time() + self::SESSION_TTL);
+        }
         return ['token' => $token, 'csrf' => $csrf];
     }
 
@@ -124,7 +126,14 @@ final class Auth
     /** Charge la session depuis le cookie ; retourne l'utilisateur (avec session) ou null. */
     public static function load(Request $req): ?array
     {
+        // Deux modes : cookie httpOnly (même site) ou jeton Bearer (front et API sur des domaines différents, Safari/ITP compris).
         $tok = $req->cookies[self::cookieName()] ?? null;
+        $via = 'cookie';
+        if (!is_string($tok) || $tok === '') {
+            $h = $req->header('authorization') ?? '';
+            $tok = stripos($h, 'Bearer ') === 0 ? trim(substr($h, 7)) : null;
+            $via = 'bearer';
+        }
         if (!is_string($tok) || !preg_match('/^[a-f0-9]{64}$/', $tok)) {
             return null;
         }
@@ -137,6 +146,7 @@ final class Auth
         if ($row === null || $row['status'] !== 'active') {
             return null;
         }
+        $row['via'] = $via;
         if (strtotime($row['last_used_at'] . ' UTC') < time() - self::SESSION_IDLE) {
             Db::exec('DELETE FROM sessions WHERE id = ?', [$row['sid']]);
             return null;

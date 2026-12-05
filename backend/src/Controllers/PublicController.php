@@ -12,7 +12,7 @@ final class PublicController
     private static function cached(mixed $data): Response
     {
         $r = Response::json($data);
-        $r->headers['Cache-Control'] = 'public, max-age=30, s-maxage=60, stale-while-revalidate=300';
+        $r->headers['Cache-Control'] = 'no-cache';
         return $r;
     }
 
