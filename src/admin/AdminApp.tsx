@@ -50,7 +50,7 @@ export default function AdminApp() {
   const [open, setOpen] = useState(false)
   useEffect(() => setOpen(false), [pathname])
 
-  if (!apiConfigured) return <Gate title="API non configurée">L’administration nécessite le backend. Définissez <code className="mono">VITE_API_URL</code> au déploiement du front.</Gate>
+  if (!apiConfigured) return <Gate title="Section indisponible">L’administration n’est pas disponible sur cette version du site.</Gate>
   if (!ready) return <PageLoader label="Vérification de la session" />
   if (!user) return <Navigate to="/connexion?next=/admin" replace />
   if (user.role !== 'admin') return <Gate title="Accès refusé">Ce compte n’a pas les droits d’administration.</Gate>
