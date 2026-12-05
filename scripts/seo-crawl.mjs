@@ -1,7 +1,7 @@
 // Crawler SEO (Chrome headless) : suit les liens internes depuis la page d'accueil et contrôle chaque page rendue.
 // Vérifie : statut HTTP, title, meta description, canonical, lang, H1 unique, ordre des titres, images sans alt,
 // Open Graph / Twitter, JSON-LD valide, liens internes cassés, plus robots.txt et sitemap.xml.
-// Usage : node scripts/seo-crawl.mjs https://url-du-site [fichier-rapport.json] [bypass-query]
+// Usage : [VERCEL_BYPASS=secret] node scripts/seo-crawl.mjs https://url-du-site [fichier-rapport.json] [bypass-query]
 import puppeteer from 'puppeteer-core'
 import { writeFileSync } from 'node:fs'
 
@@ -70,7 +70,7 @@ for (const pg of pages) {
   if (pg.status !== 200 || /introuvable/i.test(pg.h1[0] ?? '')) broken.push(pg.path)
 }
 
-const get = async (u) => { try { const r = await fetch(withQ(BASE + u)); return { status: r.status, text: await r.text() } } catch (e) { return { status: 0, text: String(e) } } }
+const get = async (u) => { try { const r = await fetch(BASE + u, { headers: process.env.VERCEL_BYPASS ? { 'x-vercel-protection-bypass': process.env.VERCEL_BYPASS } : {} }); return { status: r.status, text: await r.text() } } catch (e) { return { status: 0, text: String(e) } } }
 const robots = await get('/robots.txt')
 const sitemap = await get('/sitemap.xml')
 const smUrls = [...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
